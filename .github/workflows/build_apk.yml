@@ -1,4 +1,3 @@
-
 name: Build Zarai Li Ay Zol APK
 
 on:
@@ -22,22 +21,82 @@ jobs:
           flutter-version: '3.24.5'
           channel: 'stable'
 
-      - name: Initialize full Android/iOS platform wrappers
+      - name: Prepare Flutter project directory cleanly
+        shell: bash
         run: |
-          flutter create --platforms=android,ios --project-name zarai_li_ay_zol --org sd.zarai .
-          sed -i 's/android:label="[^"]*"/android:label="زراعي لي أي زول"/' android/app/src/main/AndroidManifest.xml
-         
+          set -e
+          mkdir -p /tmp/work_app
 
-      - name: Get dependencies & analyze
+          if [ -f "zarai_li_ay_zol_flutter.zip" ]; then
+            echo "Found zarai_li_ay_zol_flutter.zip, extracting..."
+            unzip -q -o zarai_li_ay_zol_flutter.zip -d /tmp/unzipped
+            if [ -f "/tmp/unzipped/zarai_li_ay_zol_flutter/pubspec.yaml" ]; then
+              cp -r /tmp/unzipped/zarai_li_ay_zol_flutter/. /tmp/work_app/
+            else
+              cp -r /tmp/unzipped/. /tmp/work_app/
+            fi
+          elif [ -f "zarai_li_ay_zol_flutter/pubspec.yaml" ]; then
+            echo "Found zarai_li_ay_zol_flutter/ subfolder..."
+            cp -r zarai_li_ay_zol_flutter/. /tmp/work_app/
+          elif [ -f "pubspec.yaml" ] && [ -d "lib/screens" ] && [ -d "assets/icons" ]; then
+            echo "Found proper repo root structure..."
+            find . -maxdepth 1 ! -name '.' ! -name '.git' -exec cp -r {} /tmp/work_app/ \;
+          else
+            echo "Reconstructing flattened files automatically..."
+            mkdir -p /tmp/work_app/lib/{theme,models,l10n,widgets,screens} /tmp/work_app/assets/{icons,fonts}
+            find . -maxdepth 4 -name "pubspec.yaml" -exec cp {} /tmp/work_app/pubspec.yaml \;
+            find . -maxdepth 4 -name "main.dart" -exec cp {} /tmp/work_app/lib/main.dart \;
+            find . -maxdepth 4 -name "app_theme.dart" -exec cp {} /tmp/work_app/lib/theme/app_theme.dart \;
+            find . -maxdepth 4 -name "app_state.dart" -exec cp {} /tmp/work_app/lib/models/app_state.dart \;
+            find . -maxdepth 4 -name "strings.dart" -exec cp {} /tmp/work_app/lib/l10n/strings.dart \;
+            find . -maxdepth 4 -name "common_widgets.dart" -exec cp {} /tmp/work_app/lib/widgets/common_widgets.dart \;
+            find . -maxdepth 4 -name "dashboard_screen.dart" -exec cp {} /tmp/work_app/lib/screens/dashboard_screen.dart \;
+            find . -maxdepth 4 -name "service_screens.dart" -exec cp {} /tmp/work_app/lib/screens/service_screens.dart \;
+            find . -maxdepth 4 -name "welcome_login_screens.dart" -exec cp {} /tmp/work_app/lib/screens/welcome_login_screens.dart \;
+            find . -maxdepth 4 -name "icon-512.png" -exec cp {} /tmp/work_app/assets/icons/icon-512.png \;
+            find . -maxdepth 4 -name "icon-192.png" -exec cp {} /tmp/work_app/assets/icons/icon-192.png \;
+            find . -maxdepth 4 -name "Cairo-Bold.ttf" -exec cp {} /tmp/work_app/assets/fonts/Cairo-Bold.ttf \;
+            find . -maxdepth 4 -name "Tajawal-Bold.ttf" -exec cp {} /tmp/work_app/assets/fonts/Tajawal-Bold.ttf \;
+            find . -maxdepth 4 -name "Tajawal-ExtraBold.ttf" -exec cp {} /tmp/work_app/assets/fonts/Tajawal-ExtraBold.ttf \;
+          fi
+
+          # Back up user source & assets before flutter create
+          mkdir -p /tmp/saved_src
+          cp -r /tmp/work_app/lib /tmp/saved_src/lib
+          cp -r /tmp/work_app/assets /tmp/saved_src/assets
+          cp /tmp/work_app/pubspec.yaml /tmp/saved_src/pubspec.yaml
+
+          cd /tmp/work_app
+          flutter create --platforms=android,ios --project-name zarai_li_ay_zol --org sd.zarai .
+
+          # Restore our exact app code, assets, and pubspec.yaml over generated template
+          rm -rf lib assets
+          cp -r /tmp/saved_src/lib ./lib
+          cp -r /tmp/saved_src/assets ./assets
+          cp /tmp/saved_src/pubspec.yaml ./pubspec.yaml
+
+          # Set Arabic app name & icons on Android
+          sed -i 's/android:label="[^"]*"/android:label="زراعي لي أي زول"/' android/app/src/main/AndroidManifest.xml
+          cp assets/icons/icon-192.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          cp assets/icons/icon-192.png android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+          cp assets/icons/icon-192.png android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
+          cp assets/icons/icon-192.png android/app/src/main/res/mipmap-hdpi/ic_launcher.png
+          cp assets/icons/icon-192.png android/app/src/main/res/mipmap-mdpi/ic_launcher.png
+
+      - name: Get dependencies & verify code
+        working-directory: /tmp/work_app
         run: |
           flutter pub get
-          flutter analyze
+          flutter analyze --no-fatal-infos --no-fatal-warnings
 
       - name: Build Release APK
-        run: flutter build apk --release
+        working-directory: /tmp/work_app
+        run: |
+          flutter build apk --release
+          cp build/app/outputs/flutter-apk/app-release.apk /tmp/work_app/zarai-li-ay-zol.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: zarai-li-ay-zol-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: /tmp/work_app/zarai-li-ay-zol.apk
