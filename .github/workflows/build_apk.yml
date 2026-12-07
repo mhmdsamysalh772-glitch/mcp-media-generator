@@ -70,7 +70,7 @@ jobs:
           flutter create --platforms=android,ios --project-name zarai_li_ay_zol --org sd.zarai .
 
           # Restore our exact app code, assets, and pubspec.yaml over generated template
-        rm -rf lib assets test/widget_test.dart
+          rm -rf lib assets test/widget_test.dart
           cp -r /tmp/saved_src/lib ./lib
           cp -r /tmp/saved_src/assets ./assets
           cp /tmp/saved_src/pubspec.yaml ./pubspec.yaml
