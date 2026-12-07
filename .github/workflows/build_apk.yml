@@ -26,11 +26,7 @@ jobs:
         run: |
           flutter create --platforms=android,ios --project-name zarai_li_ay_zol --org sd.zarai .
           sed -i 's/android:label="[^"]*"/android:label="زراعي لي أي زول"/' android/app/src/main/AndroidManifest.xml
-          cp assets/icons/icon-192.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
-          cp assets/icons/icon-192.png android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
-          cp assets/icons/icon-192.png android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
-          cp assets/icons/icon-192.png android/app/src/main/res/mipmap-hdpi/ic_launcher.png
-          cp assets/icons/icon-192.png android/app/src/main/res/mipmap-mdpi/ic_launcher.png
+         
 
       - name: Get dependencies & analyze
         run: |
