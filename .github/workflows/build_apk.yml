@@ -1,0 +1,47 @@
+
+name: Build Zarai Li Ay Zol APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build_android_apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: 'stable'
+
+      - name: Initialize full Android/iOS platform wrappers
+        run: |
+          flutter create --platforms=android,ios --project-name zarai_li_ay_zol --org sd.zarai .
+          sed -i 's/android:label="[^"]*"/android:label="زراعي لي أي زول"/' android/app/src/main/AndroidManifest.xml
+          cp assets/icons/icon-192.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          cp assets/icons/icon-192.png android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+          cp assets/icons/icon-192.png android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
+          cp assets/icons/icon-192.png android/app/src/main/res/mipmap-hdpi/ic_launcher.png
+          cp assets/icons/icon-192.png android/app/src/main/res/mipmap-mdpi/ic_launcher.png
+
+      - name: Get dependencies & analyze
+        run: |
+          flutter pub get
+          flutter analyze
+
+      - name: Build Release APK
+        run: flutter build apk --release
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: zarai-li-ay-zol-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
